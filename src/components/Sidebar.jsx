@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { signOut } from "firebase/auth";
+import { auth } from "../firebase";
 import {
   FaBars,
   FaTimes,
@@ -16,10 +18,15 @@ function Sidebar() {
   const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
 
-const handleLogout = () => {
-  navigate("/", { replace: true });
-  setIsOpen(false);
-};
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+      setIsOpen(false);
+     navigate("/", { replace: true });
+    } catch (err) {
+      console.error("Logout error:", err.message);
+    }
+  };
 
   return (
     <>

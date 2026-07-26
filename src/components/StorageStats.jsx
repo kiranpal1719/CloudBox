@@ -54,10 +54,10 @@ function StorageStats() {
       
       {/* Header Container */}
       <div className="max-w-7xl mx-auto mb-8 text-center sm:text-left">
-        <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-slate-800 leading-tight">
+        <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-black leading-tight">
           Everything you need for personal storage
         </h2>
-        <p className="text-slate-500 mt-2 text-sm sm:text-base">
+        <p className="text-gray-700 mt-2 text-sm sm:text-base">
           Built to keep your personal data organized, secure, and accessible everywhere.
         </p>
       </div>
