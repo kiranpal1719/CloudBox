@@ -13,13 +13,48 @@ import {
   FaThLarge,
 } from "react-icons/fa";
 
-// Category Filter Data 
+// Category Filter Data — each with its own accent color identity
 const CATEGORIES = [
-  { id: "all", label: "All Files", icon: FaThLarge },
-  { id: "image", label: "Images", icon: FaImage },
-  { id: "video", label: "Videos", icon: FaVideo },
-  { id: "document", label: "Documents", icon: FaFolder },
-  { id: "audio", label: "Audio", icon: FaMusic },
+  {
+    id: "all",
+    label: "All Files",
+    icon: FaThLarge,
+    activeBg: "bg-gray-900",
+    idleIconBg: "bg-gray-100",
+    idleIconColor: "text-gray-600",
+  },
+  {
+    id: "image",
+    label: "Images",
+    icon: FaImage,
+    activeBg: "bg-blue-600",
+    idleIconBg: "bg-blue-50",
+    idleIconColor: "text-blue-600",
+  },
+  {
+    id: "video",
+    label: "Videos",
+    icon: FaVideo,
+    activeBg: "bg-violet-600",
+    idleIconBg: "bg-violet-50",
+    idleIconColor: "text-violet-600",
+  },
+  {
+    id: "document",
+    label: "Documents",
+    icon: FaFolder,
+    activeBg: "bg-emerald-600",
+    idleIconBg: "bg-emerald-50",
+    idleIconColor: "text-emerald-600",
+  },
+  {
+    id: "audio",
+    label: "Audio",
+    icon: FaMusic,
+    activeBg: "bg-amber-500",
+    idleIconBg: "bg-amber-50",
+    idleIconColor: "text-amber-600",
+  },
 ];
 
 export default function Files() {
@@ -53,12 +88,11 @@ export default function Files() {
     }
   };
 
-
   const getFileIcon = (type) => {
-    if (type?.startsWith("image/")) return <FaImage className="text-blue-500" size={26} />;
-    if (type?.startsWith("video/")) return <FaVideo className="text-purple-500" size={26} />;
-    if (type?.startsWith("audio/")) return <FaMusic className="text-amber-500" size={26} />;
-    return <FaFileAlt className="text-emerald-500" size={26} />;
+    if (type?.startsWith("image/")) return <FaImage className="text-blue-500" size={32} />;
+    if (type?.startsWith("video/")) return <FaVideo className="text-purple-500" size={32} />;
+    if (type?.startsWith("audio/")) return <FaMusic className="text-amber-500" size={32} />;
+    return <FaFileAlt className="text-emerald-500" size={32} />;
   };
 
   // Filter Logic
@@ -76,10 +110,8 @@ export default function Files() {
 
   return (
     <div className="flex min-h-screen bg-gray-50 text-gray-800">
-      {/* Existing Sidebar */}
       <Sidebar />
 
-      {/* Main Content Area */}
       <main className="flex-1 w-full min-w-0 p-4 sm:p-6 lg:p-8 pt-20 lg:pt-8 transition-all duration-300">
         
         {/* Title */}
@@ -93,7 +125,7 @@ export default function Files() {
         </div>
 
         {/* Category Filters (Mobile Horizontal Scrollable) */}
-        <div className="flex items-center gap-2 sm:gap-3 overflow-x-auto pb-3 mb-6 scrollbar-none touch-pan-x">
+        <div className="flex items-center gap-2.5 sm:gap-3 overflow-x-auto pb-3 mb-6 scrollbar-none touch-pan-x">
           {CATEGORIES.map((cat) => {
             const Icon = cat.icon;
             const isActive = activeCategory === cat.id;
@@ -102,14 +134,24 @@ export default function Files() {
               <button
                 key={cat.id}
                 onClick={() => setActiveCategory(cat.id)}
-                className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition-all duration-200 active:scale-95 ${
+                className={`flex items-center gap-2 sm:gap-2.5 pl-1.5 pr-4 sm:pr-5 py-1.5 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition-all duration-200 active:scale-95 shrink-0 border ${
                   isActive
-                    ? "bg-blue-600 text-white shadow-blue-200 shadow-md"
-                    : "bg-white text-gray-600 hover:bg-gray-100 hover:text-gray-900 border border-gray-200 shadow-sm"
+                    ? `${cat.activeBg} text-white border-transparent shadow-md`
+                    : "bg-white text-gray-600 hover:bg-gray-50 border-gray-200 shadow-sm"
                 }`}
               >
-                <Icon className={isActive ? "text-white" : "text-gray-400"} />
-                {cat.label}
+                <span
+                  className={`flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-full shrink-0 transition-colors duration-200 ${
+                    isActive ? "bg-white/20" : cat.idleIconBg
+                  }`}
+                >
+                  <Icon
+                    className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${
+                      isActive ? "text-white" : cat.idleIconColor
+                    }`}
+                  />
+                </span>
+                <span className="leading-none">{cat.label}</span>
               </button>
             );
           })}
@@ -118,8 +160,8 @@ export default function Files() {
         {/* Grid Area */}
         {filteredFiles.length === 0 ? (
           <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-8 sm:p-12 text-center max-w-md mx-auto my-8">
-            <div className="w-14 h-14 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <FaFolder size={28} className="text-gray-400" />
+            <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <FaFolder size={36} className="text-gray-400" />
             </div>
             <h2 className="text-base sm:text-lg font-bold text-gray-800">No Files Found</h2>
             <p className="text-gray-500 text-xs sm:text-sm mt-1">
@@ -149,7 +191,7 @@ export default function Files() {
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <div className="p-3 bg-white rounded-xl shadow-sm">
+                    <div className="p-4 bg-white rounded-xl shadow-sm flex items-center justify-center">
                       {getFileIcon(file.type)}
                     </div>
                   )}
@@ -159,7 +201,7 @@ export default function Files() {
                       onClick={() => setSelectedMedia(file)}
                       className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity flex items-center justify-center text-white gap-2 text-xs sm:text-sm font-medium"
                     >
-                      <FaEye /> Preview
+                      <FaEye size={18} className="shrink-0" /> <span>Preview</span>
                     </button>
                   )}
                 </div>
@@ -186,15 +228,16 @@ export default function Files() {
                       onClick={() => handleDownload(file)}
                       className="flex-1 flex items-center justify-center gap-1.5 py-1.5 px-3 bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white rounded-lg text-xs font-semibold transition-all duration-200 active:scale-95"
                     >
-                      <FaDownload size={11} /> Download
+                      <FaDownload size={14} className="shrink-0" />
+                      <span className="leading-none">Download</span>
                     </button>
 
                     <button
                       onClick={() => handleDelete(file.id)}
-                      className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors active:scale-95"
+                      className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors active:scale-95 flex items-center justify-center"
                       title="Delete File"
                     >
-                      <FaTrash size={12} />
+                      <FaTrash size={15} className="shrink-0" />
                     </button>
                   </div>
                 </div>
@@ -209,10 +252,10 @@ export default function Files() {
             <div className="relative w-[95vw] sm:w-full max-w-3xl bg-white rounded-2xl overflow-hidden shadow-2xl">
               <button
                 onClick={() => setSelectedMedia(null)}
-                className="absolute top-3 right-3 z-10 p-2 bg-black/60 text-white hover:bg-black rounded-full transition active:scale-95"
+                className="absolute top-3 right-3 z-10 p-2 bg-black/60 text-white hover:bg-black rounded-full transition active:scale-95 flex items-center justify-center"
                 aria-label="Close modal"
               >
-                <FaTimes size={14} />
+                <FaTimes size={18} className="shrink-0" />
               </button>
 
               <div className="p-2 sm:p-4 flex items-center justify-center max-h-[80vh] bg-black">

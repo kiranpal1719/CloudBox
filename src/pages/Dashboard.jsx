@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Sidebar from "../components/Sidebar";
-import { FiMoreVertical, FiEdit, FiTrash2, FiX, FiDownload } from "react-icons/fi";
+import { FiMoreVertical, FiX, FiDownload } from "react-icons/fi";
+import { MdModeEditOutline, MdDeleteForever } from "react-icons/md";
 import { FaRegFileAlt } from "react-icons/fa";
 
 
@@ -122,30 +123,39 @@ function Dashboard() {
                         }}
                         className="p-1 rounded-md hover:bg-gray-800 transition"
                       >
-                        <FiMoreVertical className="text-gray-400 hover:text-white text-xs sm:text-sm" />
+                     <FiMoreVertical className="text-gray-300 hover:text-white text-xl transition" />
                       </button>
 
                       {/* Dropdown Menu */}
-                      {activeMenuId === file.id && (
-                        <div className="absolute right-0 top-6 w-28 sm:w-32 bg-[#252525] border border-gray-700 rounded-lg shadow-xl z-30 py-1">
-                          <button
-                            onClick={() => {
-                              setEditingFile(file);
-                              setNewFileName(file.name);
-                              setActiveMenuId(null);
-                            }}
-                            className="w-full flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] sm:text-xs text-gray-200 hover:bg-[#333] transition"
-                          >
-                            <FiEdit size={12} /> Rename
-                          </button>
-                          <button
-                            onClick={() => handleDeleteFile(file.id)}
-                            className="w-full flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] sm:text-xs text-red-400 hover:bg-[#333] transition"
-                          >
-                            <FiTrash2 size={12} /> Delete
-                          </button>
-                        </div>
-                      )}
+                    {activeMenuId === file.id && (
+  <div className="absolute right-0 top-10 w-44 bg-[#1f1f1f] border border-gray-700 rounded-xl shadow-2xl z-30 overflow-hidden">
+
+    <button
+      onClick={() => {
+        setEditingFile(file);
+        setNewFileName(file.name);
+        setActiveMenuId(null);
+      }}
+      className="w-full flex items-center gap-3 px-4 py-3 text-gray-200 hover:bg-blue-600 hover:text-white transition"
+    >
+      <MdModeEditOutline className="text-xl" />
+      <span className="text-sm font-medium">
+        Rename File
+      </span>
+    </button>
+
+    <button
+      onClick={() => handleDeleteFile(file.id)}
+      className="w-full flex items-center gap-3 px-4 py-3 text-red-400 hover:bg-red-600 hover:text-white transition"
+    >
+      <MdDeleteForever className="text-xl" />
+      <span className="text-sm font-medium">
+        Delete File
+      </span>
+    </button>
+
+  </div>
+)}
                     </div>
                   </div>
 

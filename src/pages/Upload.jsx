@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FiUploadCloud, FiX } from "react-icons/fi";
 import Sidebar from "../components/Sidebar";
+import { auth } from "../firebase"; // apna sahi path daalo
 
 function Upload() {
   const fileInputRef = useRef(null);
@@ -37,6 +38,14 @@ function Upload() {
       return;
     }
 
+    const user = auth.currentUser;
+
+    if (!user) {
+      alert("Please log in again to upload files.");
+      navigate("/login");
+      return;
+    }
+
     try {
       let previewUrl = "";
 
@@ -49,7 +58,10 @@ function Upload() {
         previewUrl = await convertToBase64(selectedFile);
       }
 
-      const files = JSON.parse(localStorage.getItem("myFiles")) || [];
+      // 🔑 User-specific storage key
+      const storageKey = `myFiles_${user.uid}`;
+
+      const files = JSON.parse(localStorage.getItem(storageKey)) || [];
 
       files.push({
         id: Date.now(),
@@ -60,7 +72,7 @@ function Upload() {
         preview: previewUrl,
       });
 
-      localStorage.setItem("myFiles", JSON.stringify(files));
+      localStorage.setItem(storageKey, JSON.stringify(files));
 
       alert("File Uploaded Successfully!");
       navigate("/dashboard");
