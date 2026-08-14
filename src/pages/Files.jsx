@@ -11,7 +11,9 @@ import {
   FaEye,
   FaTimes,
   FaThLarge,
+  FaShareAlt,
 } from "react-icons/fa";
+import { auth } from "../firebase"; // apna sahi path daalo
 
 // Category Filter Data — each with its own accent color identity
 const CATEGORIES = [
@@ -63,15 +65,30 @@ export default function Files() {
   const [selectedMedia, setSelectedMedia] = useState(null);
 
   useEffect(() => {
-    const storedFiles = JSON.parse(localStorage.getItem("myFiles")) || [];
-    setFiles(storedFiles);
+    // Firebase auth state load hone mein thoda time leta hai,
+    // isliye onAuthStateChanged use karna sabse safe hai
+    const unsubscribe = auth.onAuthStateChanged((user) => {
+      if (user) {
+        const storageKey = `myFiles_${user.uid}`;
+        const storedFiles = JSON.parse(localStorage.getItem(storageKey)) || [];
+        setFiles(storedFiles);
+      } else {
+        setFiles([]);
+      }
+    });
+
+    return () => unsubscribe();
   }, []);
 
   // Delete Handler
   const handleDelete = (id) => {
+    const user = auth.currentUser;
+    if (!user) return;
+
+    const storageKey = `myFiles_${user.uid}`;
     const updatedFiles = files.filter((file) => file.id !== id);
     setFiles(updatedFiles);
-    localStorage.setItem("myFiles", JSON.stringify(updatedFiles));
+    localStorage.setItem(storageKey, JSON.stringify(updatedFiles));
   };
 
   // Download Handler
@@ -85,6 +102,32 @@ export default function Files() {
       document.body.removeChild(a);
     } else {
       alert(`Downloading ${file.name}...`);
+    }
+  };
+
+  // Share Handler
+  const handleShare = async (file) => {
+    if (!file.preview) {
+      alert("Preview not available for sharing.");
+      return;
+    }
+    if (navigator.share) {
+      try {
+        const response = await fetch(file.preview);
+        const blob = await response.blob();
+        const shareFile = new File([blob], file.name, { type: file.type || blob.type });
+
+        if (navigator.canShare && navigator.canShare({ files: [shareFile] })) {
+          await navigator.share({ title: file.name, files: [shareFile] });
+        } else {
+          await navigator.share({ title: file.name, text: `Check out this file: ${file.name}` });
+        }
+      } catch (err) {
+        console.log("Share cancelled or failed", err);
+      }
+    } else {
+      navigator.clipboard.writeText(file.preview);
+      alert("Sharing not supported on this browser — link copied instead!");
     }
   };
 
@@ -230,6 +273,14 @@ export default function Files() {
                     >
                       <FaDownload size={14} className="shrink-0" />
                       <span className="leading-none">Download</span>
+                    </button>
+
+                    <button
+                      onClick={() => handleShare(file)}
+                      className="p-2 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors active:scale-95 flex items-center justify-center"
+                      title="Share File"
+                    >
+                      <FaShareAlt size={15} className="shrink-0" />
                     </button>
 
                     <button

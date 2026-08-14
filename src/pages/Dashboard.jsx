@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Sidebar from "../components/Sidebar";
-import { FiMoreVertical, FiX, FiDownload } from "react-icons/fi";
+import { FiMoreVertical, FiX, FiDownload, FiShare2 } from "react-icons/fi";
 import { MdModeEditOutline, MdDeleteForever } from "react-icons/md";
 import { FaRegFileAlt } from "react-icons/fa";
+import { auth } from "../firebase"; // apna sahi path daalo
 
 
 const FileMediaContent = ({ file, isModal = false }) => {
@@ -50,14 +51,29 @@ function Dashboard() {
   const [previewFile, setPreviewFile] = useState(null);
 
   useEffect(() => {
-    const storedFiles = JSON.parse(localStorage.getItem("myFiles")) || [];
-    setFiles(storedFiles);
+    // Firebase auth state load hone mein thoda time leta hai,
+    // isliye onAuthStateChanged use karna sabse safe hai
+    const unsubscribe = auth.onAuthStateChanged((user) => {
+      if (user) {
+        const storageKey = `myFiles_${user.uid}`;
+        const storedFiles = JSON.parse(localStorage.getItem(storageKey)) || [];
+        setFiles(storedFiles);
+      } else {
+        setFiles([]);
+      }
+    });
+
+    return () => unsubscribe();
   }, []);
 
 
   const updateStorage = (updatedList) => {
+    const user = auth.currentUser;
+    if (!user) return;
+
+    const storageKey = `myFiles_${user.uid}`;
     setFiles(updatedList);
-    localStorage.setItem("myFiles", JSON.stringify(updatedList));
+    localStorage.setItem(storageKey, JSON.stringify(updatedList));
     setActiveMenuId(null);
   };
 
@@ -74,6 +90,38 @@ function Dashboard() {
     );
     updateStorage(updated);
     setEditingFile(null);
+  };
+
+  const handleShareFile = async (file) => {
+    if (!file.preview) {
+      alert("Preview not available for sharing.");
+      return;
+    }
+    if (navigator.share) {
+      try {
+        const response = await fetch(file.preview);
+        const blob = await response.blob();
+        const shareFile = new File([blob], file.name, { type: file.type || blob.type });
+
+        if (navigator.canShare && navigator.canShare({ files: [shareFile] })) {
+          await navigator.share({
+            title: file.name,
+            files: [shareFile],
+          });
+        } else {
+          await navigator.share({
+            title: file.name,
+            text: `Check out this file: ${file.name}`,
+          });
+        }
+      } catch (err) {
+        console.log("Share cancelled or failed", err);
+      }
+    } else {
+      navigator.clipboard.writeText(file.preview);
+      alert("Sharing not supported on this browser — link copied instead!");
+    }
+    setActiveMenuId(null);
   };
 
   return (
@@ -129,6 +177,16 @@ function Dashboard() {
                       {/* Dropdown Menu */}
                     {activeMenuId === file.id && (
   <div className="absolute right-0 top-10 w-44 bg-[#1f1f1f] border border-gray-700 rounded-xl shadow-2xl z-30 overflow-hidden">
+
+    <button
+      onClick={() => handleShareFile(file)}
+      className="w-full flex items-center gap-3 px-4 py-3 text-gray-200 hover:bg-blue-600 hover:text-white transition"
+    >
+      <FiShare2 className="text-xl" />
+      <span className="text-sm font-medium">
+        Share File
+      </span>
+    </button>
 
     <button
       onClick={() => {
@@ -195,6 +253,12 @@ function Dashboard() {
                   <FiDownload size={14} /> Download
                 </a>
               )}
+              <button
+                onClick={() => handleShareFile(previewFile)}
+                className="flex items-center gap-1.5 bg-gray-700 hover:bg-gray-600 text-white px-3 py-1.5 rounded-lg text-xs font-medium transition"
+              >
+                <FiShare2 size={14} /> Share
+              </button>
               <button
                 onClick={() => setPreviewFile(null)}
                 className="p-1.5 bg-gray-800 hover:bg-gray-700 text-gray-300 hover:text-white rounded-full transition"
