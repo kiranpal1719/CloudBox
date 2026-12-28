@@ -32,7 +32,7 @@ function Features() {
 
   return (
     <section className="py-20 bg-gray-100">
-      <h2 className="text-4xl font-bold text-center mb-12">
+      <h2 className="text-4xl font-bold text-center mb-12 text-blue-600">
         Our Features
       </h2>
 

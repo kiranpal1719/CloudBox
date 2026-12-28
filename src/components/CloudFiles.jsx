@@ -32,6 +32,7 @@ const formatSize = (bytes = 0) =>
   bytes < 1024 * 1024
     ? `${(bytes / 1024).toFixed(1)} KB`
     : `${(bytes / 1024 / 1024).toFixed(2)} MB`;
+
 const iconFor = (type = "") =>
   type.startsWith("image/") ? (
     <FaImage className="text-blue-500" />
@@ -56,6 +57,7 @@ export default function CloudFiles({ mode = "all" }) {
   const [versions, setVersions] = useState([]);
   const [busyId, setBusyId] = useState("");
   const [migrating, setMigrating] = useState(false);
+
   const legacyKey = user ? `myFiles_${user.uid}` : "";
   const legacyFiles = user
     ? (() => {
@@ -66,6 +68,7 @@ export default function CloudFiles({ mode = "all" }) {
         }
       })()
     : [];
+
   const migratableCount = legacyFiles.filter(
     (item) =>
       item.preview &&
@@ -176,10 +179,19 @@ export default function CloudFiles({ mode = "all" }) {
   return (
     <div className="cv-layout">
       <Sidebar />
-      <main className="cv-page">
-        <div className="flex flex-wrap justify-between items-start gap-3 mb-6">
+      <main
+        className="cv-page"
+        style={{
+          paddingTop: "88px",
+          paddingLeft: "28px",
+          paddingRight: "28px",
+          maxWidth: "none",
+          marginLeft: 0,
+        }}
+      >
+        <div className="flex flex-wrap justify-between items-start gap-3 mb-6 text-left">
           <div>
-            <h1 className="text-3xl font-bold">
+            <h1 className="text-3xl font-bold text-left">
               {mode === "trash"
                 ? "Recycle Bin"
                 : mode === "recent"
@@ -188,7 +200,7 @@ export default function CloudFiles({ mode = "all" }) {
                     ? "Dashboard"
                     : "My Files"}
             </h1>
-            <p className="cv-muted mt-1">
+            <p className="cv-muted mt-1 text-left">
               {mode === "trash"
                 ? "Restore files or permanently remove them."
                 : "Search, filter and organize your cloud files."}
@@ -203,8 +215,10 @@ export default function CloudFiles({ mode = "all" }) {
             </button>
           </div>
         </div>
+
         {error && <p className="cv-alert">{error}</p>}
         {message && <p className="cv-alert">{message}</p>}
+
         {legacyFiles.length > 0 && (
           <div className="cv-alert flex flex-wrap items-center justify-between gap-3">
             <span>
@@ -220,6 +234,7 @@ export default function CloudFiles({ mode = "all" }) {
             </button>
           </div>
         )}
+
         <div className="cv-toolbar">
           <div className="cv-search">
             <FaSearch />
@@ -257,6 +272,7 @@ export default function CloudFiles({ mode = "all" }) {
             </>
           )}
         </div>
+
         {folders.length > 0 && mode !== "trash" && (
           <div className="flex flex-wrap gap-2 mb-5">
             {folders.map((folder) => (
@@ -271,6 +287,7 @@ export default function CloudFiles({ mode = "all" }) {
             ))}
           </div>
         )}
+
         {loading ? (
           <p className="cv-muted">Loading your cloud files...</p>
         ) : visibleFiles.length === 0 ? (
@@ -398,6 +415,7 @@ export default function CloudFiles({ mode = "all" }) {
             ))}
           </div>
         )}
+
         {renameTarget && (
           <div className="cv-modal">
             <div className="cv-modal-card">
@@ -427,6 +445,7 @@ export default function CloudFiles({ mode = "all" }) {
             </div>
           </div>
         )}
+
         {versionTarget && (
           <div className="cv-modal">
             <div className="cv-modal-card max-w-xl">

@@ -43,8 +43,6 @@ function Register() {
       await signOut(auth);
       navigate("/login");
     } catch (err) {
- 
-
       if (err.code === "auth/email-already-in-use") {
         setError("This email is already registered. Please login.");
       } else if (err.code === "auth/invalid-email") {

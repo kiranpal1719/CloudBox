@@ -43,7 +43,7 @@ function Navbar() {
                 placeholder="Search your files..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full border border-gray-300 rounded-full py-2.5 pl-5 pr-12 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full border text-gray-900 border-gray-300 rounded-full py-2.5 pl-5 pr-12 focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
 
               <button
@@ -59,21 +59,21 @@ function Navbar() {
           <div className="hidden md:flex items-center gap-7">
             <Link
               to="/"
-              className="hover:text-blue-600 transition"
+              className="text-gray-900 hover:text-blue-600"
             >
               Home
             </Link>
 
             <Link
               to="/dashboard"
-              className="hover:text-blue-600 transition"
+              className="text-gray-900 hover:text-blue-600"
             >
               Dashboard
             </Link>
 
             <Link
               to="/login"
-              className="hover:text-blue-600 transition"
+              className="text-gray-900 hover:text-blue-600"
             >
               Login
             </Link>

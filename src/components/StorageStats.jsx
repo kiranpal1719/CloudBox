@@ -42,7 +42,7 @@ const statsData = [
 
 function StorageStats() {
   return (
-    <section className="bg-slate-50/50 py-12 px-4 sm:px-8 lg:px-16 w-full overflow-hidden">
+    <section className="bg-gray-100 py-12 px-4 sm:px-8 lg:px-16 w-full overflow-hidden">
       {/* Header */}
       <div className="max-w-7xl mx-auto mb-10 text-center sm:text-left">
         <motion.h2

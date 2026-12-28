@@ -21,10 +21,10 @@ function HowItWorks() {
   ];
 
   return (
-    <section className="py-20">
-      <div className="max-w-6xl mx-auto px-6">
+    <section className="py-20 bg-white">
+      <div className="max-w-6xl mx-auto px-6 ">
 
-        <h2 className="text-4xl font-bold text-center mb-12">
+        <h2 className="text-4xl font-bold text-center mb-12 text-gray-900">
           How It Works
         </h2>
 
@@ -33,7 +33,7 @@ function HowItWorks() {
           {steps.map((step) => (
             <div
               key={step.number}
-              className="bg-white shadow-lg rounded-xl p-8 text-center hover:shadow-2xl transition"
+              className="bg-gray-900 shadow-lg rounded-xl p-8 text-center hover:shadow-2xl transition"
             >
               <h1 className="text-5xl font-bold text-blue-600 mb-6">
                 {step.number}
@@ -43,7 +43,7 @@ function HowItWorks() {
                 {step.title}
               </h3>
 
-              <p className="text-gray-600">
+              <p className="text-gray-400">
                 {step.description}
               </p>
             </div>
