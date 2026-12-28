@@ -12,16 +12,13 @@ import {
   updateDoc,
   where,
 } from "firebase/firestore";
-import {
-  deleteObject,
-  getDownloadURL,
-  ref,
-  uploadBytesResumable,
-} from "firebase/storage";
-import { db, storage } from "../firebase";
+import { db } from "../firebase";
 
 const filesCollection = collection(db, "files");
 const foldersCollection = collection(db, "folders");
+
+const CLOUDINARY_CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
+const CLOUDINARY_UPLOAD_PRESET = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET;
 
 export function subscribeToFiles(uid, callback, onError = console.error) {
   const q = query(filesCollection, where("userId", "==", uid));
@@ -75,27 +72,55 @@ export async function findDuplicate(uid, fileHash) {
   );
 }
 
-function uploadBlob(storageRef, file, onProgress) {
-  return new Promise((resolve, reject) => {
-    const task = uploadBytesResumable(storageRef, file, {
-      contentType: file.type || "application/octet-stream",
-    });
-    task.on(
-      "state_changed",
-      (snapshot) => {
-        onProgress?.(
-          Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100),
-        );
-      },
-      reject,
-      async () => {
-        try {
-          resolve(await getDownloadURL(task.snapshot.ref));
-        } catch (error) {
-          reject(error);
-        }
-      },
+function uploadToCloudinary(file, folder, onProgress) {
+  if (!CLOUDINARY_CLOUD_NAME || !CLOUDINARY_UPLOAD_PRESET) {
+    return Promise.reject(
+      new Error(
+        "Missing VITE_CLOUDINARY_CLOUD_NAME or VITE_CLOUDINARY_UPLOAD_PRESET in .env",
+      ),
     );
+  }
+
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
+    if (folder) formData.append("folder", folder);
+
+    xhr.open(
+      "POST",
+      `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/auto/upload`,
+    );
+
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) {
+        onProgress?.(Math.round((event.loaded / event.total) * 100));
+      }
+    };
+
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        try {
+          const data = JSON.parse(xhr.responseText);
+          resolve({
+            downloadURL: data.secure_url,
+            publicId: data.public_id,
+            resourceType: data.resource_type,
+          });
+        } catch (err) {
+          reject(err);
+        }
+      } else {
+        reject(
+          new Error(`Cloudinary upload failed (${xhr.status}): ${xhr.responseText}`),
+        );
+      }
+    };
+
+    xhr.onerror = () =>
+      reject(new Error("Network error while uploading to Cloudinary."));
+    xhr.send(formData);
   });
 }
 
@@ -120,19 +145,23 @@ export async function uploadCloudFile({
   const fileDoc = existingFile ? doc(db, "files", existingFile.id) : null;
   const targetDoc = fileDoc || doc(filesCollection);
   const versionId = crypto.randomUUID();
-  const safeName = file.name.replace(/[\\/#?]/g, "_");
-  const storagePath = `users/${uid}/files/${targetDoc.id}/versions/${versionId}/${safeName}`;
-  const downloadURL = await uploadBlob(
-    ref(storage, storagePath),
+  const cloudinaryFolder = `cloudvault/${uid}/${targetDoc.id}`;
+
+  const { downloadURL, publicId, resourceType } = await uploadToCloudinary(
     file,
+    cloudinaryFolder,
     onProgress,
   );
+
   const version = {
     versionId,
     name: file.name,
     size: file.size,
     type: file.type || "application/octet-stream",
-    storagePath,
+    provider: "cloudinary",
+    cloudinaryPublicId: publicId,
+    cloudinaryResourceType: resourceType || "auto",
+    storagePath: null,
     downloadURL,
     hash,
     createdAt: new Date().toISOString(),
@@ -144,20 +173,27 @@ export async function uploadCloudFile({
     size: file.size,
     type: file.type || "application/octet-stream",
     folderId: existingFile ? existingFile.folderId || null : folderId,
-    storagePath,
+    provider: "cloudinary",
+    cloudinaryPublicId: publicId,
+    cloudinaryResourceType: resourceType || "auto",
+    storagePath: null,
     downloadURL,
     hash,
     deleted: false,
     updatedAt: serverTimestamp(),
   };
+
   // Create/update the parent document first; Firestore rules verify ownership through it.
-  if (existingFile) await updateDoc(fileDoc, baseData);
-  else
+  if (existingFile) {
+    await updateDoc(fileDoc, baseData);
+  } else {
     await setDoc(targetDoc, {
       ...baseData,
       uploadedAt: serverTimestamp(),
       createdAt: serverTimestamp(),
     });
+  }
+
   const versionsRef = collection(db, "files", targetDoc.id, "versions");
   await addDoc(versionsRef, { ...version, createdAt: serverTimestamp() });
   return { id: targetDoc.id, ...baseData, ...version };
@@ -205,18 +241,11 @@ export async function restoreFromTrash(fileId) {
 }
 
 export async function permanentlyDeleteFile(file) {
-  if (file.storagePath)
-    await deleteObject(ref(storage, file.storagePath)).catch((error) => {
-      if (error.code !== "storage/object-not-found") throw error;
-    });
+  // Unsigned frontend upload ke saath Cloudinary asset API se direct delete safe nahi hota,
+  // isliye yahan Firestore versions subcollection aur main document delete ho rahe hain.
   const versions = await getDocs(collection(db, "files", file.id, "versions"));
   await Promise.all(
-    versions.docs.map(async (versionDoc) => {
-      const version = versionDoc.data();
-      if (version.storagePath)
-        await deleteObject(ref(storage, version.storagePath)).catch(() => {});
-      await deleteDoc(versionDoc.ref);
-    }),
+    versions.docs.map((versionDoc) => deleteDoc(versionDoc.ref)),
   );
   await deleteDoc(doc(db, "files", file.id));
 }
@@ -226,7 +255,10 @@ export async function restoreFileVersion(fileId, version) {
     name: version.name,
     size: version.size,
     type: version.type,
-    storagePath: version.storagePath,
+    provider: version.provider || "cloudinary",
+    cloudinaryPublicId: version.cloudinaryPublicId || null,
+    cloudinaryResourceType: version.cloudinaryResourceType || "auto",
+    storagePath: version.storagePath || null,
     downloadURL: version.downloadURL,
     hash: version.hash,
     updatedAt: serverTimestamp(),

@@ -5,7 +5,7 @@ import Sidebar from "../components/Sidebar";
 import useCloudFiles from "../hooks/useCloudFiles";
 import { uploadCloudFile } from "../services/cloudFiles";
 
-const MAX_FILE_SIZE = 100 * 1024 * 1024; // Set this to match your Firebase plan and app policy.
+const MAX_FILE_SIZE = 100 * 1024 * 1024; // App policy limit (100 MB).
 
 export default function Upload() {
   const navigate = useNavigate();
@@ -60,8 +60,7 @@ export default function Upload() {
       <main className="cv-page max-w-4xl">
         <h1 className="text-3xl font-bold">Upload to CloudVault</h1>
         <p className="cv-muted mt-1 mb-7">
-          Your file will be uploaded to Firebase Storage and indexed in
-          Firestore.
+          Your file will be uploaded to Cloudinary and indexed in Firestore.
         </p>
         <section className="cv-upload-card">
           <label className="cv-dropzone">
@@ -92,6 +91,7 @@ export default function Upload() {
                 </p>
               </div>
               <button
+                type="button"
                 onClick={() => setSelected(null)}
                 className="text-red-500"
               >
@@ -155,6 +155,7 @@ export default function Upload() {
           {error && <p className="cv-alert mt-4">{error}</p>}
           <div className="flex gap-3 mt-6">
             <button
+              type="button"
               className="cv-button"
               disabled={!selected || uploading}
               onClick={startUpload}
@@ -162,6 +163,7 @@ export default function Upload() {
               {uploading ? "Uploading..." : "Upload File"}
             </button>
             <button
+              type="button"
               className="cv-button secondary"
               disabled={uploading}
               onClick={() => navigate("/dashboard")}
