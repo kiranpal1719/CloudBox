@@ -1,174 +1,176 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { FiUploadCloud, FiX } from "react-icons/fi";
+import { FaCloudUploadAlt, FaFileAlt } from "react-icons/fa";
 import Sidebar from "../components/Sidebar";
-import { auth } from "../firebase"; // apna sahi path daalo
+import useCloudFiles from "../hooks/useCloudFiles";
+import { uploadCloudFile } from "../services/cloudFiles";
 
-function Upload() {
-  const fileInputRef = useRef(null);
+const MAX_FILE_SIZE = 100 * 1024 * 1024; // Set this to match your Firebase plan and app policy.
+
+export default function Upload() {
   const navigate = useNavigate();
+  const { user, folders, files } = useCloudFiles();
+  const [selected, setSelected] = useState(null);
+  const [folderId, setFolderId] = useState("");
+  const [existingId, setExistingId] = useState("");
+  const [progress, setProgress] = useState(0);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState("");
+  const [allowDuplicate, setAllowDuplicate] = useState(false);
 
-  const [selectedFile, setSelectedFile] = useState(null);
-
-  const handleChooseFile = () => {
-    fileInputRef.current.click();
-  };
-
-  const handleFileChange = (e) => {
-    const file = e.target.files[0];
-
-    if (file) {
-      setSelectedFile(file);
-    }
-  };
-
-  // Convert File to Base64 for permanent display on Dashboard
-  const convertToBase64 = (file) => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = (error) => reject(error);
-    });
-  };
-
-  const handleUpload = async () => {
-    if (!selectedFile) {
-      alert("Please choose a file first!");
+  const startUpload = async () => {
+    if (!selected || !user) {
+      setError("Please choose a file and sign in.");
       return;
     }
-
-    const user = auth.currentUser;
-
-    if (!user) {
-      alert("Please log in again to upload files.");
-      navigate("/login");
+    if (selected.size > MAX_FILE_SIZE) {
+      setError("File exceeds the 100 MB app limit.");
       return;
     }
-
+    setError("");
+    setProgress(0);
+    setUploading(true);
     try {
-      let previewUrl = "";
-
-      // Only generate preview URL if file is Image, Video, or PDF
-      if (
-        selectedFile.type.startsWith("image/") ||
-        selectedFile.type.startsWith("video/") ||
-        selectedFile.type === "application/pdf"
-      ) {
-        previewUrl = await convertToBase64(selectedFile);
-      }
-
-      // 🔑 User-specific storage key
-      const storageKey = `myFiles_${user.uid}`;
-
-      const files = JSON.parse(localStorage.getItem(storageKey)) || [];
-
-      files.push({
-        id: Date.now(),
-        name: selectedFile.name,
-        size: (selectedFile.size / 1024 / 1024).toFixed(2) + " MB",
-        type: selectedFile.type,
-        uploadedAt: new Date().toLocaleString(),
-        preview: previewUrl,
+      const existingFile = existingId
+        ? files.find((f) => f.id === existingId)
+        : null;
+      await uploadCloudFile({
+        uid: user.uid,
+        file: selected,
+        folderId: folderId || null,
+        existingFile,
+        allowDuplicate,
+        onProgress: setProgress,
       });
-
-      localStorage.setItem(storageKey, JSON.stringify(files));
-
-      alert("File Uploaded Successfully!");
-      navigate("/dashboard");
-    } catch (error) {
-      console.error("Error reading file:", error);
-      alert("Failed to process file.");
+      navigate("/files");
+    } catch (e) {
+      setError(
+        e.code === "duplicate-file"
+          ? `${e.message} Select the existing file in “Create new version” or tick “Upload duplicate anyway”.`
+          : e.message,
+      );
+    } finally {
+      setUploading(false);
     }
   };
 
   return (
-    <div className="flex min-h-screen bg-[#0d0d0d]">
+    <div className="cv-layout">
       <Sidebar />
-
-      <main className="flex-1 mt-16 lg:mt-0 flex items-center justify-center p-4">
-        {/* Dark Overlay */}
-        <div className="absolute inset-0 bg-black/60"></div>
-
-        {/* Upload Modal */}
-        <div className="relative z-10 bg-[#181818] w-full max-w-md rounded-xl border border-gray-700 shadow-2xl">
-          {/* Header */}
-          <div className="flex items-center justify-between px-5 py-4 border-b border-gray-700">
-            <div className="flex items-center gap-3">
-              <FiUploadCloud className="text-white" size={22} />
-              <h2 className="text-white text-lg font-semibold">
-                Upload File
-              </h2>
-            </div>
-
-            <button
-              onClick={() => navigate("/dashboard")}
-              className="text-gray-400 hover:text-white"
-            >
-              <FiX size={20} />
-            </button>
-          </div>
-
-          {/* Body */}
-          <div className="p-5">
-            <p className="text-gray-400 text-sm mb-5">
-              Select a file to upload to CloudVault
+      <main className="cv-page max-w-4xl">
+        <h1 className="text-3xl font-bold">Upload to CloudVault</h1>
+        <p className="cv-muted mt-1 mb-7">
+          Your file will be uploaded to Firebase Storage and indexed in
+          Firestore.
+        </p>
+        <section className="cv-upload-card">
+          <label className="cv-dropzone">
+            <FaCloudUploadAlt className="text-5xl text-blue-500" />
+            <h2 className="text-xl font-semibold mt-3">
+              Choose a file to upload
+            </h2>
+            <p className="cv-muted text-sm mt-1">
+              Any file type · Maximum 100 MB
             </p>
-
             <input
               type="file"
-              ref={fileInputRef}
-              onChange={handleFileChange}
               className="hidden"
+              onChange={(e) => {
+                setSelected(e.target.files?.[0] || null);
+                setError("");
+              }}
             />
-
-            <button
-              onClick={handleChooseFile}
-              className="w-full bg-[#252525] hover:bg-[#303030] text-white border border-gray-700 rounded-lg py-3 transition"
-            >
-              {selectedFile ? selectedFile.name : "Choose File"}
-            </button>
-
-            {selectedFile && (
-              <div className="mt-5 bg-[#232323] rounded-lg p-4 border border-gray-700">
-                <p className="text-white text-sm">
-                  <span className="font-semibold">Name:</span>{" "}
-                  {selectedFile.name}
-                </p>
-
-                <p className="text-gray-400 text-sm mt-2">
-                  Size: {(selectedFile.size / 1024 / 1024).toFixed(2)} MB
-                </p>
-
-                <p className="text-gray-400 text-sm">
-                  Type: {selectedFile.type || "Unknown"}
+          </label>
+          {selected && (
+            <div className="cv-selected-file">
+              <FaFileAlt className="text-2xl text-blue-500" />
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold truncate">{selected.name}</p>
+                <p className="cv-muted text-sm">
+                  {(selected.size / 1024 / 1024).toFixed(2)} MB ·{" "}
+                  {selected.type || "Unknown type"}
                 </p>
               </div>
-            )}
-
-            <div className="mt-6 flex flex-col sm:flex-row gap-3">
               <button
-                onClick={handleUpload}
-                className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-medium transition"
+                onClick={() => setSelected(null)}
+                className="text-red-500"
               >
-                Upload File
-              </button>
-
-              <button
-                onClick={() => {
-                  setSelectedFile(null);
-                  navigate("/dashboard");
-                }}
-                className="flex-1 bg-[#2b2b2b] hover:bg-[#383838] text-white py-3 rounded-lg font-medium transition"
-              >
-                Cancel Upload
+                Remove
               </button>
             </div>
+          )}
+          <div className="grid sm:grid-cols-2 gap-4 mt-5">
+            <label className="cv-label">
+              Save in folder
+              <select
+                className="cv-select w-full mt-2"
+                value={folderId}
+                onChange={(e) => setFolderId(e.target.value)}
+              >
+                <option value="">Root / My Files</option>
+                {folders.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="cv-label">
+              Create new version (optional)
+              <select
+                className="cv-select w-full mt-2"
+                value={existingId}
+                onChange={(e) => setExistingId(e.target.value)}
+              >
+                <option value="">Upload as new file</option>
+                {files
+                  .filter((f) => !f.deleted)
+                  .map((f) => (
+                    <option key={f.id} value={f.id}>
+                      {f.name}
+                    </option>
+                  ))}
+              </select>
+            </label>
           </div>
-        </div>
+          <label className="flex items-center gap-2 mt-4 text-sm">
+            <input
+              type="checkbox"
+              checked={allowDuplicate}
+              onChange={(e) => setAllowDuplicate(e.target.checked)}
+            />{" "}
+            Upload duplicate anyway (not recommended)
+          </label>
+          {uploading && (
+            <div className="mt-6">
+              <div className="flex justify-between text-sm mb-2">
+                <span>Uploading to cloud...</span>
+                <b>{progress}%</b>
+              </div>
+              <div className="cv-progress">
+                <div style={{ width: `${progress}%` }} />
+              </div>
+            </div>
+          )}
+          {error && <p className="cv-alert mt-4">{error}</p>}
+          <div className="flex gap-3 mt-6">
+            <button
+              className="cv-button"
+              disabled={!selected || uploading}
+              onClick={startUpload}
+            >
+              {uploading ? "Uploading..." : "Upload File"}
+            </button>
+            <button
+              className="cv-button secondary"
+              disabled={uploading}
+              onClick={() => navigate("/dashboard")}
+            >
+              Cancel
+            </button>
+          </div>
+        </section>
       </main>
     </div>
   );
 }
-
-export default Upload;

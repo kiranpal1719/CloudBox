@@ -8,6 +8,7 @@ import Dashboard from "../pages/Dashboard";
 import Upload from "../pages/Upload";
 import Files from "../pages/Files";
 import Profile from "../pages/Profile";
+import Trash from "../pages/Trash";
 import Recent from "../components/Recent";
 import ProtectedRoute from "../components/ProtectedRoute";
 
@@ -48,6 +49,14 @@ function AppRoutes() {
         element={
           <ProtectedRoute>
             <Profile />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/trash"
+        element={
+          <ProtectedRoute>
+            <Trash />
           </ProtectedRoute>
         }
       />
